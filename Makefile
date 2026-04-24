@@ -145,7 +145,15 @@ vectors.S: vectors.pl
 
 ULIB = ulib.o usys.o printf.o umalloc.o
 
+UTHREAD_LIB = uthreads.o uthreads_swtch.o
+
 _%: %.o $(ULIB)
+	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $@ $^
+	$(OBJDUMP) -S $@ > $*.asm
+	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $*.sym
+
+
+_t_%: %.o $(ULIB) $(UTHREAD_LIB)
 	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $@ $^
 	$(OBJDUMP) -S $@ > $*.asm
 	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $*.sym
@@ -181,6 +189,33 @@ UPROGS=\
 	_usertests\
 	_wc\
 	_zombie\
+	_t_thread_test\
+	_t_mutex_test\
+	_t_producer_consumer\
+	_t_reader_writer\
+	_head\
+	_genlong
+
+
+
+uthreads.o: user_threading_library_core/src/uthreads.c user_threading_library_core/src/uthreads.h
+	$(CC) $(CFLAGS) -I. -c -o $@ user_threading_library_core/src/uthreads.c
+
+uthreads_swtch.o: user_threading_library_core/src/uthreads_swtch.S
+	$(CC) $(ASFLAGS) -c -o $@ user_threading_library_core/src/uthreads_swtch.S
+
+thread_test.o: user_threading_library_core/tests/thread_test.c user_threading_library_core/src/uthreads.h
+	$(CC) $(CFLAGS) -I. -Iuser_threading_library_core/src -c -o $@ user_threading_library_core/tests/thread_test.c
+
+mutex_test.o: user_threading_library_core/tests/mutex_test.c user_threading_library_core/src/uthreads.h
+	$(CC) $(CFLAGS) -I . -Iuser_threading_library_core/src -c -o $@ user_threading_library_core/tests/mutex_test.c
+	
+producer_consumer.o: user_threading_library_core/examples/producer_consumer.c user_threading_library_core/src/uthreads.h
+	$(CC) $(CFLAGS) -I. -Iuser_threading_library_core/src -c -o $@ user_threading_library_core/examples/producer_consumer.c
+
+reader_writer.o: user_threading_library_core/examples/reader_writer.c user_threading_library_core/src/uthreads.h
+	$(CC) $(CFLAGS) -I. -Iuser_threading_library_core/src -c -o $@ user_threading_library_core/examples/reader_writer.c
+
 
 fs.img: mkfs README $(UPROGS)
 	./mkfs fs.img README $(UPROGS)
